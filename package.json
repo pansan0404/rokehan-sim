@@ -1,0 +1,19 @@
+{
+  "name": "rokehan-sim",
+  "version": "1.0.0",
+  "description": "3D Gaussian Splatting のモデルの中で、焦点距離や人物の配置を試せる撮影シミュレーター",
+  "scripts": {
+    "build": "node build.mjs",
+    "test-scene": "node test/make-test-scene.mjs && node make-data.mjs test/test.splat test/meta.json test/plan.png dist/scene-data.js"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@sparkjsdev/spark": "^2.4.0",
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.188.0"
+  },
+  "private": true
+}

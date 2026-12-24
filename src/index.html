@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ロケハン撮影シミュレーター</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <div id="frame">
+      <canvas id="view"></canvas>
+      <svg id="guides" preserveAspectRatio="none" viewBox="0 0 3 3">
+        <path d="M1 0V3M2 0V3M0 1H3M0 2H3" />
+      </svg>
+      <div id="level-ui">
+        <svg id="gauge" viewBox="-300 -70 600 140" aria-hidden="true">
+          <path class="fix" d="M-236 0H-204M204 0H236M-270 -44V44M270 -44V44M-278 -44H-262M-278 44H-262M262 -44H278M262 44H278M-276 0H-264M264 0H276" />
+          <circle class="fix" cx="0" cy="0" r="4" />
+          <path id="g-roll" d="M-194 0H-20M20 0H194" />
+          <path id="g-pitch" d="M-290 0H-250M250 0H290" />
+        </svg>
+        <div id="gauge-num"></div>
+      </div>
+      <div id="hud"></div>
+      <div id="measure-label" hidden></div>
+    </div>
+    <div id="mini-wrap">
+      <canvas id="mini" width="520" height="520"></canvas>
+      <div id="mini-cap"><span>上から見た図</span><button id="mini-toggle" type="button">閉じる</button></div>
+    </div>
+    <div id="loading">3Dモデルを読み込んでいます…</div>
+    <div id="toast" hidden></div>
+  </main>
+
+  <aside id="panel">
+    <h1>ロケハン撮影シミュレーター</h1>
+
+    <section>
+      <h2>レンズ</h2>
+      <div class="big"><output id="focal-out">35</output><small>mm</small></div>
+      <input id="focal" type="range" min="0" max="1000" step="1" aria-label="焦点距離">
+      <div id="presets" class="chips"></div>
+      <label class="row">センサー
+        <select id="sensor"></select>
+      </label>
+      <label class="row">画面比率
+        <select id="aspect"></select>
+      </label>
+      <dl id="fov-info"></dl>
+      <label class="check"><input id="thirds" type="checkbox">三分割線を表示</label>
+      <label class="check"><input id="show-horizon" type="checkbox" checked>水準器を表示</label>
+      <label class="row">もやを減らす
+        <span><output id="haze-out">0</output></span>
+      </label>
+      <input id="haze" type="range" min="0" max="0.9" step="0.05" value="0" aria-label="もやを減らす強さ">
+      <p class="help">右へ動かすほど、薄いガウシアンを描かなくなる。上げすぎると壁や床に穴が空く。</p>
+    </section>
+
+    <section>
+      <h2>カメラ位置</h2>
+      <label class="row">床からの高さ
+        <span><input id="cam-h" type="number" min="0.05" max="2.6" step="0.05"> m</span>
+      </label>
+      <input id="cam-h-range" type="range" min="0.05" max="2.6" step="0.01" aria-label="カメラの高さ">
+      <label class="row">左右の傾き
+        <span><input id="cam-roll" type="number" min="-45" max="45" step="0.5"> °</span>
+      </label>
+      <input id="cam-roll-range" type="range" min="-45" max="45" step="0.1" aria-label="カメラの左右の傾き">
+      <div class="chips">
+        <button id="level" type="button">水平にする</button>
+        <button id="reset-cam" type="button">最初の位置に戻す</button>
+      </div>
+      <p class="help">ドラッグで向きを変える。W A S D で前後左右、Q E で下げる・上げる。Z C で左右に傾ける。ホイールで前後に動く。Shift を押すと速くなる。</p>
+    </section>
+
+    <section>
+      <h2>人物</h2>
+      <div class="chips">
+        <button id="add-sit" type="button" class="primary">座った人を置く</button>
+        <button id="add-stand" type="button">立った人を置く</button>
+      </div>
+      <p class="help" id="place-help">ボタンを押してから、画面の中の置きたい場所をクリックする。置いた人はドラッグで動かせる。</p>
+      <label class="check"><input id="ghost" type="checkbox" checked>人物を家具より手前に透かして表示</label>
+      <div id="person-edit" hidden>
+        <div id="person-tabs" class="chips"></div>
+        <label class="row">姿勢
+          <select id="p-pose"><option value="sit">座る</option><option value="stand">立つ</option></select>
+        </label>
+        <label class="row">身長 <span><output id="p-height-out"></output> cm</span></label>
+        <input id="p-height" type="range" min="140" max="195" step="1" aria-label="身長">
+        <label class="row" id="p-seat-row">座面の高さ <span><output id="p-seat-out"></output> cm</span></label>
+        <input id="p-seat" type="range" min="0" max="90" step="1" aria-label="座面の高さ">
+        <label class="row" id="p-base-row">足元の高さ <span><output id="p-base-out"></output> cm</span></label>
+        <input id="p-base" type="range" min="0" max="60" step="1" aria-label="足元の高さ">
+        <label class="row">向き <span><output id="p-yaw-out"></output>°</span></label>
+        <input id="p-yaw" type="range" min="0" max="359" step="1" aria-label="向き">
+        <div class="chips">
+          <button id="p-face" type="button">カメラの方を向く</button>
+          <button id="p-look" type="button">この人にカメラを向ける</button>
+          <button id="p-del" type="button" class="danger">削除</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>距離を測る</h2>
+      <div class="chips">
+        <button id="measure" type="button">2点をクリックして測る</button>
+        <button id="measure-clear" type="button">消す</button>
+      </div>
+      <label class="check"><input id="show-table" type="checkbox">基準にしたテーブルの60cm枠を表示</label>
+    </section>
+
+    <section>
+      <h2>ショット</h2>
+      <div class="chips">
+        <button id="shot-save" type="button" class="primary">今の構図を保存</button>
+        <button id="shot-png" type="button">画像を書き出す</button>
+      </div>
+      <ol id="shots"></ol>
+      <div class="chips">
+        <button id="shot-export" type="button">ショット一覧を書き出す</button>
+        <button id="shot-import" type="button">読み込む</button>
+        <input id="shot-file" type="file" accept="application/json" hidden>
+      </div>
+    </section>
+
+    <section class="note">
+      <p id="scale-note"></p>
+    </section>
+  </aside>
+</div>
+<script src="scene-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
