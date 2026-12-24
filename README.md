@@ -1,10 +1,26 @@
 # ロケハン撮影シミュレーター
 
-下見で撮った動画や写真から作った 3D Gaussian Splatting のモデルの中を歩き回り、レンズの焦点距離、カメラの高さ、人物の位置を変えながら、撮影の構図を事前に確かめるためのブラウザ用ツールです。
+下見で撮った動画や写真から作った 3D Gaussian Splatting のモデルの中を歩き回り、レンズの焦点距離、カメラの高さ、人物の位置を変えながら、撮影の構図を事前に確かめるためのツールです。
 
-できあがったページは `index.html` をダブルクリックするだけで開きます。サーバーもインターネット接続も要りません。
+**ブラウザで開く: https://pansan0404.github.io/rokehan-sim/**
+
+インストールは要りません。ページを開いて、モデルのファイルを画面に落とすだけで使えます。モデルのファイルはブラウザの中で読まれるだけで、どこにも送られません。
 
 ![テスト用の部屋に人物を座らせた画面](docs/screenshot.png)
+
+## 使い方
+
+1. 上の URL を Chrome で開く。
+2. 3D Gaussian Splatting のモデルのファイルを画面に落とす。「モデルを読み込む」のボタンからも選べる。対応する形式は PLY、SPZ、SPLAT、KSPLAT、SOG、RAD です。
+3. モデルの向きと寸法を合わせる。
+   - モデルが上下逆なら「上下を反転する」を押す。
+   - 「床を3点クリックする」を押して、床の上を3点クリックする。その面が高さ 0m の水平面になる。
+   - 「距離を測る」で、長さが分かっている物の両端をクリックする。「この長さを◯cmにする」に実寸を入れて「モデルの大きさを合わせる」を押す。
+4. レンズ、カメラの高さ、人物を変えて、構図を確かめる。
+
+合わせた結果、カメラ、人物、ショットは、モデルごとにブラウザに保存されます。読み込んだモデルは新しい順に3個までブラウザに残り、ページを開き直すと最後に開いたモデルで始まります。
+
+モデルそのものは、このリポジトリに含まれていません。3D Gaussian Splatting を学習できるソフトで、別に用意してください。
 
 ## できること
 
@@ -15,50 +31,10 @@
 - 2点をクリックして距離を測る。
 - 構図をショットとして保存し、情報の帯が付いた PNG で書き出す。
 - 上から見た図で、カメラの位置と画角を確かめる。
-- 「もやを減らす」のスライダーで、薄いガウシアンを描かないようにする。
+- 「もやを減らす」のスライダーで、空中に浮いた薄い粒や細長い筋を描かないようにする。
+- モデルを開くと、暗い空間に光の粒が広がって部屋ができあがる演出が流れる。クリックで飛ばせて、設定で切れる。
 
-## 動かし方
-
-Node.js 20 以降と、macOS の Google Chrome を前提にしています。
-
-```sh
-npm install
-npm run build        # src/ を dist/ にまとめる
-npm run test-scene   # テスト用の部屋を作って dist/scene-data.js に埋め込む
-open dist/index.html
-```
-
-`npm run test-scene` が作るのは、市松模様の床と壁とテーブルだけのテスト用の部屋です。上の画像はこの部屋です。自分のモデルで使うときは、次の節の手順でデータを作ります。
-
-## 自分のモデルを入れる
-
-モデルは、床が高さ 0m の水平面で、Y 軸が上、単位がメートルになるように、あらかじめ座標を合わせておきます。寸法が分かっている物を1つ映しておくと、縮尺を合わせられます。
-
-```sh
-# 1. 3D Gaussian Splatting の PLY を、圧縮形式の SPZ に変換する
-node tools/ply2spz.mjs model.ply work/model.spz 3
-
-# 2. 付帯情報の meta.json を用意する（下の表）
-
-# 3. 保存データを分ける識別名と、画面に出す注意書きを足す
-node tools/add-note.mjs work/meta.json my-room-v1 "寸法は天板 60cm のテーブルで合わせた"
-
-# 4. モデルを dist/scene-data.js に埋め込む。上から見た図は仮の画像でよい
-node make-data.mjs work/model.spz work/meta.json test/plan.png dist/scene-data.js
-
-# 5. 上から見た図を描き直して、もう一度埋め込む
-node tools/floorplan.mjs work/meta.json work/floorplan.png
-node make-data.mjs work/model.spz work/meta.json work/floorplan.png dist/scene-data.js
-```
-
-`meta.json` の項目は次のとおりです。
-
-| 項目 | 内容 |
-| --- | --- |
-| `initial_cam` | 最初のカメラ。`x` `y` `z` はメートル、`yaw` `pitch` はラジアン |
-| `table_corners_m` | 寸法の基準にした四角形の四隅の座標。画面に基準の枠として表示される |
-| `floorplan_bounds` | 上から見た図が表す範囲。`xmin` `xmax` `zmin` `zmax` |
-| `camera_path` | 省略できる。撮影時のカメラの位置の列。`tools/floorplan.mjs` が範囲を決めるのに使う |
+![モデルを開いた直後の演出](docs/intro.png)
 
 ## 操作
 
@@ -72,22 +48,63 @@ node make-data.mjs work/model.spz work/meta.json work/floorplan.png dist/scene-d
 | Shift | 押しているあいだ速く動く |
 | 上から見た図をクリック | その場所へカメラを移す |
 
+## 手元で動かす
+
+Node.js 20 以降と、macOS の Google Chrome を前提にしています。
+
+```sh
+npm install
+npm run build      # src/ を dist/ にまとめる
+open dist/index.html
+npm test           # 組み立てたあと、読み込み・床合わせ・寸法合わせを自動で確かめる
+```
+
+`dist/index.html` は、サーバーなしのダブルクリックで開けます。
+
+## モデルを埋め込んだページを作る
+
+特定のモデルを最初から開くページを配りたいときは、モデルをページに埋め込めます。モデルは、床が高さ 0m の水平面で、Y 軸が上、単位がメートルになるように、あらかじめ座標を合わせておきます。
+
+```sh
+# 1. PLY を圧縮形式の SPZ に変換する
+node tools/ply2spz.mjs model.ply work/model.spz 3
+
+# 2. 付帯情報の meta.json を用意して、名前と注意書きを足す
+node tools/add-note.mjs work/meta.json --id my-room-v1 --title "会議室" --note "寸法は天板 60cm のテーブルで合わせた"
+
+# 3. 組み立てて、モデルを dist/scene-data.js に埋め込む
+node build.mjs
+node make-data.mjs work/model.spz work/meta.json test/plan.png dist/scene-data.js
+
+# 4. 上から見た図を描き直して、もう一度埋め込む
+node tools/floorplan.mjs work/meta.json work/floorplan.png
+node make-data.mjs work/model.spz work/meta.json work/floorplan.png dist/scene-data.js
+```
+
+`meta.json` の項目は次のとおりです。
+
+| 項目 | 内容 |
+| --- | --- |
+| `initial_cam` | 最初のカメラ。`x` `y` `z` はメートル、`yaw` `pitch` はラジアン |
+| `floorplan_bounds` | 上から見た図が表す範囲。`xmin` `xmax` `zmin` `zmax` |
+| `table_corners_m` | 省略できる。寸法の基準にした四角形の四隅の座標。画面に基準の枠として表示される |
+| `camera_path` | 省略できる。撮影時のカメラの位置の列。`tools/floorplan.mjs` が範囲を決めるのに使う |
+
+`dist/scene-data-<名前>.js` を置いて `node build.mjs` を実行すると、そのモデルを開く `dist/index_<名前>.html` もできます。同じ場所を別の条件で学習したモデルを、並べて見比べるのに使えます。
+
 ## 仕組み
 
 - 描画は [three.js](https://threejs.org/) と [Spark](https://sparkjs.dev/) で行っています。
-- `build.mjs` が esbuild で `src/` を1本のスクリプトにまとめます。`make-data.mjs` がモデルを base64 にして `scene-data.js` へ埋め込むので、`file://` のままで開けます。
+- `build.mjs` が esbuild で `src/` を1本のスクリプトにまとめます。
 - 画角は、センサーの大きさと画面比率から使う範囲を求めて、焦点距離から計算しています。
 - 人物の位置決めと距離の計測は、クリックした視線に沿ってガウシアンの不透明度を積み上げ、表面の位置を求めています。
+- 公開しているページは、`main` に push すると GitHub Actions が組み立てて GitHub Pages に置きます。
 
 ## 知っておいてほしい限界
 
 - 見え方の質は、元の撮影でカメラを向けた方向に左右されます。撮影時に向けなかった方向は、もやが出たり形が崩れたりします。
-- 「もやを減らす」を強くすると、白い壁やシーツのように模様の少ない面に穴が空きます。
+- 「薄い粒を消す」を強くすると、白い壁やシーツのように模様の少ない面に穴が空きます。
 - 人物は、身長から各部の長さを決めた簡単な模型です。
+- 被写界深度のぼけ、レンズの歪み、照明の変化は再現しません。
+- 実際に読み込んで確かめた形式は PLY、SPZ、SPLAT の3つです。KSPLAT、SOG、RAD は、描画ライブラリの対応に基づいて受け付けています。
 - 動作を確かめたのは macOS の Chrome だけです。
-
-## これから入る予定の機能
-
-- 画面からほかのモデルのファイルを読み込む機能
-- 読み込んだモデルの床と縮尺を画面の上で合わせる機能
-- モデルを開いたときの起動の演出

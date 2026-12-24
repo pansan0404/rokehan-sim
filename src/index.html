@@ -30,12 +30,53 @@
       <canvas id="mini" width="520" height="520"></canvas>
       <div id="mini-cap"><span>上から見た図</span><button id="mini-toggle" type="button">閉じる</button></div>
     </div>
+    <div id="start" hidden>
+      <div id="start-box">
+        <h2>3Dモデルを開く</h2>
+        <p>3D Gaussian Splatting のファイルを、この画面にドラッグ＆ドロップしてください。</p>
+        <button id="start-open" type="button" class="primary">モデルを読み込む</button>
+        <p class="help">このシミュレーターは <span class="formats"></span> を読める。ファイルはこのパソコンの中だけで使われ、外へは送られない。</p>
+      </div>
+    </div>
     <div id="loading">3Dモデルを読み込んでいます…</div>
+    <div id="drop-hint" hidden>ここにファイルを落とすと、モデルを読み込みます</div>
     <div id="toast" hidden></div>
   </main>
 
   <aside id="panel">
     <h1>ロケハン撮影シミュレーター</h1>
+
+    <section>
+      <h2>モデル</h2>
+      <p id="model-name"></p>
+      <div class="chips">
+        <button id="model-open" type="button" class="primary">モデルを読み込む</button>
+        <button id="model-builtin" type="button" hidden>最初のモデルに戻す</button>
+        <input id="model-file" type="file" hidden>
+      </div>
+      <p class="help">画面にファイルを落としても読み込める。対応する形式は <span class="formats"></span> である。</p>
+      <div id="align" hidden>
+        <h3>モデルの向きを合わせる</h3>
+        <div class="chips">
+          <button id="align-flip" type="button">上下を反転する</button>
+          <button id="align-floor" type="button">床を3点クリックする</button>
+        </div>
+        <p class="help" id="floor-help"></p>
+        <p class="help">モデルの寸法は、下の「距離を測る」で2点を測ったあとに合わせる。</p>
+      </div>
+      <label class="check"><input id="intro-on" type="checkbox">モデルを開くときに空間が広がる演出を見せる</label>
+      <div class="chips"><button id="intro-play" type="button">演出をもう一度見る</button></div>
+    </section>
+
+    <section>
+      <h2>もやを減らす</h2>
+      <label class="row">薄い粒を消す <output id="haze-op-out"></output></label>
+      <input id="haze-op" type="range" min="0" max="0.9" step="0.01" aria-label="もやを減らす。不透明度のしきい値">
+      <label class="row">白い筋を消す <output id="haze-needle-out"></output></label>
+      <input id="haze-needle" type="range" min="0" max="9" step="1" aria-label="白い筋を消す。細長さのしきい値">
+      <div class="chips"><button id="haze-reset" type="button">既定に戻す</button></div>
+      <p class="help">右へ動かすほど多くの粒を消す。右へ動かしすぎると、壁や床に穴が空く。</p>
+    </section>
 
     <section>
       <h2>レンズ</h2>
@@ -51,11 +92,6 @@
       <dl id="fov-info"></dl>
       <label class="check"><input id="thirds" type="checkbox">三分割線を表示</label>
       <label class="check"><input id="show-horizon" type="checkbox" checked>水準器を表示</label>
-      <label class="row">もやを減らす
-        <span><output id="haze-out">0</output></span>
-      </label>
-      <input id="haze" type="range" min="0" max="0.9" step="0.05" value="0" aria-label="もやを減らす強さ">
-      <p class="help">右へ動かすほど、薄いガウシアンを描かなくなる。上げすぎると壁や床に穴が空く。</p>
     </section>
 
     <section>
@@ -110,7 +146,11 @@
         <button id="measure" type="button">2点をクリックして測る</button>
         <button id="measure-clear" type="button">消す</button>
       </div>
-      <label class="check"><input id="show-table" type="checkbox">基準にしたテーブルの60cm枠を表示</label>
+      <div id="scale-row" hidden>
+        <label class="row">この長さを <span><input id="scale-cm" type="number" min="0.1" step="0.1" aria-label="実際の長さ"> cm にする</span></label>
+        <div class="chips"><button id="scale-apply" type="button">モデルの大きさを合わせる</button></div>
+      </div>
+      <label class="check" id="table-row" hidden><input id="show-table" type="checkbox">基準の枠を表示</label>
     </section>
 
     <section>

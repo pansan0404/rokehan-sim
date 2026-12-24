@@ -4,7 +4,8 @@
   "description": "3D Gaussian Splatting のモデルの中で、焦点距離や人物の配置を試せる撮影シミュレーター",
   "scripts": {
     "build": "node build.mjs",
-    "test-scene": "node test/make-test-scene.mjs && node make-data.mjs test/test.splat test/meta.json test/plan.png dist/scene-data.js"
+    "test-scene": "node test/make-test-scene.mjs && node make-data.mjs test/test.splat test/meta.json test/plan.png dist/scene-data.js",
+    "test": "node build.mjs && node test/import.mjs"
   },
   "keywords": [],
   "author": "",

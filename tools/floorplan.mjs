@@ -14,7 +14,7 @@ const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new", args: ["--use-angle=metal", "--allow-file-access-from-files"], defaultViewport: { width: 1400, height: 1000 } });
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("PAGEERROR: " + e.message));
-await page.goto(pathToFileURL(html).href);
+await page.goto(pathToFileURL(html).href + "?intro=0"); // 起動の演出を止めて開く
 await page.waitForFunction(() => document.getElementById("loading").hidden, { timeout: 120000 });
 await new Promise((r) => setTimeout(r, 3000));
 const url = await page.evaluate(async ({ cx, cz, size }) => {

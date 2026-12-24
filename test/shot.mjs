@@ -7,7 +7,7 @@ const page = await browser.newPage();
 const logs = [];
 page.on("console", (m) => logs.push(m.type() + ": " + m.text()));
 page.on("pageerror", (e) => logs.push("PAGEERROR: " + e.message));
-await page.goto(pathToFileURL(process.env.SIM_HTML || "dist/index.html").href);
+await page.goto(pathToFileURL(process.env.SIM_HTML || "dist/index.html").href + (process.env.SIM_QUERY ?? "?intro=0"));
 await new Promise((r) => setTimeout(r, Number(wait)));
 if (script) { const r = await page.evaluate(script); if (r !== undefined) console.log("RESULT", JSON.stringify(r)); await new Promise((r) => setTimeout(r, 1200)); }
 await page.screenshot({ path: out });
